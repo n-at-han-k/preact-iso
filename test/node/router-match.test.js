@@ -2,6 +2,7 @@ import { test } from 'uvu';
 import * as assert from 'uvu/assert';
 
 import { exec } from '../../src/router.js';
+import { exec as execNav } from '../../src/router-navigation-api.js';
 
 function execPath(path, pattern, opts) {
 	return exec(path, pattern, { path, query: {}, params: {}, ...(opts || {}) });
@@ -119,6 +120,18 @@ test('Handles leading/trailing slashes', () => {
 test('Percent-encoded characters in rest are not decoded', () => {
 	const result = execPath('/nested/child/%25', '/nested/*');
 	assert.equal(result, { path: '/nested/child/%25', params: {}, query: {}, rest: '/child/%25' });
+});
+
+test('Percent-encoded characters in named rest params are decoded consistently', () => {
+	const url = '/files/a%2Bb/c%20d';
+	const pattern = '/files/:path+';
+
+	const historyResult = exec(url, pattern, { path: url, query: {}, params: {} });
+	const navResult = execNav(url, pattern, { path: url, query: {}, params: {} });
+
+	const expected = { path: url, params: { path: 'a+b/c d' }, query: {} };
+	assert.equal(historyResult, expected);
+	assert.equal(navResult, expected);
 });
 
 test('should not overwrite existing properties', () => {
